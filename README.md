@@ -1,3 +1,6 @@
+# Hi, I'm Karthika 👋
+### Aspiring Java Backend Developer | Java 21 | Spring Boot | MySQL | REST APIs
+
 # CampusFlow – Smart Student Management System
 
 CampusFlow is a Java-based Student Management System built with Spring Boot and MySQL. It provides REST APIs to manage student records, attendance, academic marks, and user authentication with role-based access control.
