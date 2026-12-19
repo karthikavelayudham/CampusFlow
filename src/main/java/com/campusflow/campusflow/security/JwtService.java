@@ -21,17 +21,16 @@ public class JwtService {
     private long expiration;
 
     private SecretKey getSigningKey() {
-
         byte[] keyBytes = Decoders.BASE64.decode(secret);
-
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    // Generate JWT token
-    public String generateToken(String username) {
+    // Generate JWT token with username and role
+    public String generateToken(String username, String role) {
 
         return Jwts.builder()
                 .subject(username)
+                .claim("role", role)
                 .issuedAt(new Date())
                 .expiration(
                         new Date(System.currentTimeMillis() + expiration)
@@ -40,7 +39,7 @@ public class JwtService {
                 .compact();
     }
 
-    // Extract username from token
+    // Extract username
     public String extractUsername(String token) {
 
         return Jwts.parser()
@@ -51,11 +50,21 @@ public class JwtService {
                 .getSubject();
     }
 
+    // Extract role
+    public String extractRole(String token) {
+
+        return Jwts.parser()
+                .verifyWith(getSigningKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .get("role", String.class);
+    }
+
     // Validate token
     public boolean isTokenValid(String token, String username) {
 
         String extractedUsername = extractUsername(token);
-
         return extractedUsername.equals(username);
     }
 }

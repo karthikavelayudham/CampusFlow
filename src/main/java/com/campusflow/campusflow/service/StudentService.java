@@ -4,8 +4,10 @@ package com.campusflow.campusflow.service;
 import com.campusflow.campusflow.dto.StudentRequestDTO;
 import com.campusflow.campusflow.dto.StudentResponseDTO;
 import com.campusflow.campusflow.entity.Student;
+import com.campusflow.campusflow.entity.User;
 import com.campusflow.campusflow.exception.DuplicateResourceException;
 import com.campusflow.campusflow.repository.StudentRepository;
+import com.campusflow.campusflow.repository.UserRepository;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -21,26 +23,28 @@ import java.util.List;
 public class StudentService {
 
     private final StudentRepository studentRepository;
+    private final UserRepository userRepository;
 
-    public StudentService(StudentRepository studentRepository) {
+    public StudentService(
+            StudentRepository studentRepository,
+            UserRepository userRepository) {
+
         this.studentRepository = studentRepository;
+        this.userRepository = userRepository;
     }
 
     // Register a new student
     public StudentResponseDTO createStudent(StudentRequestDTO dto) {
 
         if (studentRepository.existsByStudentId(dto.getStudentId())) {
-            throw new DuplicateResourceException(
-                    "Student ID already exists!");
+            throw new DuplicateResourceException("Student ID already exists!");
         }
 
         if (studentRepository.findByEmail(dto.getEmail()).isPresent()) {
-            throw new DuplicateResourceException(
-                    "Email already exists!");
+            throw new DuplicateResourceException("Email already exists!");
         }
 
         Student student = convertToEntity(dto);
-
         Student savedStudent = studentRepository.save(student);
 
         return convertToResponseDTO(savedStudent);
@@ -70,6 +74,24 @@ public class StudentService {
     public StudentResponseDTO getStudentById(Long id) {
 
         Student student = findStudentEntityById(id);
+        return convertToResponseDTO(student);
+    }
+
+    // Get logged-in student's profile
+    @Transactional(readOnly = true)
+    public StudentResponseDTO getMyProfile(String username) {
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "User not found"
+                ));
+
+        Student student = studentRepository.findByEmail(user.getEmail())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Student profile not found. Contact administrator."
+                ));
 
         return convertToResponseDTO(student);
     }
@@ -78,7 +100,6 @@ public class StudentService {
     public void deleteStudent(Long id) {
 
         Student student = findStudentEntityById(id);
-
         studentRepository.delete(student);
     }
 
@@ -116,12 +137,10 @@ public class StudentService {
     private Student findStudentEntityById(Long id) {
 
         return studentRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Student not found with ID: " + id
-                        )
-                );
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Student not found with ID: " + id
+                ));
     }
 
     // Convert DTO to Entity
@@ -152,9 +171,11 @@ public class StudentService {
                 student.getPhoneNumber()
         );
     }
+
     // Search students by name
     @Transactional(readOnly = true)
     public List<StudentResponseDTO> searchByName(String name) {
+
         return studentRepository.findByNameContainingIgnoreCase(name)
                 .stream()
                 .map(this::convertToResponseDTO)
@@ -164,7 +185,9 @@ public class StudentService {
     // Search students by student ID
     @Transactional(readOnly = true)
     public List<StudentResponseDTO> searchByStudentId(String studentId) {
-        return studentRepository.findByStudentIdContainingIgnoreCase(studentId)
+
+        return studentRepository
+                .findByStudentIdContainingIgnoreCase(studentId)
                 .stream()
                 .map(this::convertToResponseDTO)
                 .toList();
@@ -173,7 +196,9 @@ public class StudentService {
     // Search students by department
     @Transactional(readOnly = true)
     public List<StudentResponseDTO> searchByDepartment(String department) {
-        return studentRepository.findByDepartmentContainingIgnoreCase(department)
+
+        return studentRepository
+                .findByDepartmentContainingIgnoreCase(department)
                 .stream()
                 .map(this::convertToResponseDTO)
                 .toList();

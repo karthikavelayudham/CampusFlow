@@ -81,6 +81,29 @@ public class UserService {
             );
         }
 
-        return jwtService.generateToken(user.getUsername());
+        return jwtService.generateToken(
+                user.getUsername(),
+                user.getRole().name()
+        );
+    }
+    @Transactional
+    public void resetStudentPassword(String username, String newPassword) {
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Student account not found"
+                ));
+
+        if (user.getRole() != Role.STUDENT) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "This account is not a student account"
+            );
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+
+        userRepository.save(user);
     }
 }

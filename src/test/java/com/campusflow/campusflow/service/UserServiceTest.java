@@ -129,7 +129,7 @@ class UserServiceTest {
                 "encodedPassword"
         )).thenReturn(true);
 
-        when(jwtService.generateToken("testuser"))
+        when(jwtService.generateToken("testuser", "STUDENT"))
                 .thenReturn("test-jwt-token");
 
         String token = userService.loginUser(
@@ -140,7 +140,7 @@ class UserServiceTest {
         assertNotNull(token);
         assertEquals("test-jwt-token", token);
 
-        verify(jwtService).generateToken("testuser");
+        verify(jwtService).generateToken("testuser", "STUDENT");
     }
 
     @Test
@@ -162,6 +162,7 @@ class UserServiceTest {
                 )
         );
 
-        verify(jwtService, never()).generateToken(anyString());
+        verify(jwtService, never())
+                .generateToken(anyString(), anyString());
     }
 }
